@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"html"
 	"net/url"
+	"strconv"
 	"strings"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
@@ -58,16 +59,17 @@ func FileURI(path string, dir bool) string {
 	return (&url.URL{Scheme: "file", Path: path}).String()
 }
 
-// HTML returns the complete page: body is rendered Markdown, and relative
-// URLs in it resolve against baseURI.
-func HTML(title, baseURI, body string) string {
+// HTML returns the complete page: body is rendered Markdown with lines
+// source lines, and relative URLs in it resolve against baseURI.
+func HTML(title, baseURI, body string, lines int) string {
 	var b strings.Builder
 	b.WriteString("<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n" +
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
 	b.WriteString(`<base href="` + html.EscapeString(baseURI) + "\">\n")
 	b.WriteString("<title>" + html.EscapeString(title) + "</title>\n")
 	b.WriteString("<style>\n" + styleCSS + codeCSS + "</style>\n</head>\n<body>\n")
-	b.WriteString("<main id=\"content\" class=\"markdown-body\">\n" + body + "</main>\n")
+	b.WriteString("<main id=\"content\" class=\"markdown-body\" data-lines=\"" + strconv.Itoa(lines) + "\">\n" +
+		body + "</main>\n")
 	b.WriteString("<script>\n" + pageJS + "</script>\n</body>\n</html>\n")
 	return b.String()
 }

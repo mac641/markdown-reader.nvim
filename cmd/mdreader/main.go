@@ -29,6 +29,7 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/mac641/markdown-reader.nvim/internal/ipc"
 	"github.com/mac641/markdown-reader.nvim/internal/page"
@@ -96,8 +97,15 @@ func printHeadings() int {
 	return 0
 }
 
+// firstContentWait bounds how long the viewer waits, once its window
+// exists, for the editor's first message, so that the page it loads can
+// already show the document. The editor sends CONTENT right away, so it
+// has usually arrived and been rendered by then.
+const firstContentWait = 100 * time.Millisecond
+
 func run(path string, debug, fromStdin, renderOnly bool) int {
 	var body string
+	var lines int
 	if !fromStdin {
 		md, err := os.ReadFile(path)
 		if err != nil {
@@ -106,6 +114,7 @@ func run(path string, debug, fromStdin, renderOnly bool) int {
 		if body, err = render.HTML(md); err != nil {
 			return fail(err)
 		}
+		lines = lineCount(md)
 	}
 	if renderOnly {
 		fmt.Print(body)
@@ -115,6 +124,13 @@ func run(path string, debug, fromStdin, renderOnly bool) int {
 	title, baseURI, err := describe(path)
 	if err != nil {
 		return fail(err)
+	}
+
+	// Reading and rendering run while the window is set up.
+	var events chan event
+	if fromStdin {
+		events = make(chan event)
+		go readStdin(events)
 	}
 
 	wv, err := webview.New(debug)
@@ -130,9 +146,22 @@ func run(path string, debug, fromStdin, renderOnly bool) int {
 
 	go v.waitSignal()
 	if fromStdin {
-		go v.readStdin()
+		// The first content goes into the page itself rather than replacing
+		// an empty one after it has loaded, which would lay out and draw
+		// the page twice.
+		var held *event
+		select {
+		case e, ok := <-events:
+			if ok && e.content != nil {
+				body, lines = e.content.html, e.content.lines
+			} else if ok {
+				held = &e
+			}
+		case <-time.After(firstContentWait):
+		}
+		go v.forward(held, events)
 	}
-	if err := wv.LoadHTML(page.HTML(title, baseURI, body), baseURI); err != nil {
+	if err := wv.LoadHTML(page.HTML(title, baseURI, body, lines), baseURI); err != nil {
 		wv.Cleanup()
 		return fail(fmt.Errorf("could not load the page: %w", err))
 	}
@@ -172,18 +201,26 @@ func absolutePath(path string) (string, error) {
 	return abs, nil
 }
 
-// readStdin turns editor messages into updates of the window.
-func (v *viewer) readStdin() {
+// event is a message from the editor, prepared off the main thread.
+type event struct {
+	content *content      // CONTENT: the rendered document
+	apply   func(*viewer) // shows it in the window, on the main thread
+}
+
+// readStdin turns editor messages into events, until the last one, which
+// quits.
+func readStdin(events chan<- event) {
+	defer close(events)
 	in := bufio.NewReader(os.Stdin)
 	for {
 		msg, err := ipc.Read(in)
 		if errors.Is(err, io.EOF) {
-			v.wv.Dispatch(func() { v.quit(0) })
+			events <- event{apply: func(v *viewer) { v.quit(0) }}
 			return
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "mdreader: protocol error:", err)
-			v.wv.Dispatch(func() { v.quit(1) })
+			events <- event{apply: func(v *viewer) { v.quit(1) }}
 			return
 		}
 
@@ -196,21 +233,31 @@ func (v *viewer) readStdin() {
 				continue
 			}
 			c := content{html, lineCount(msg.Text)}
-			v.wv.Dispatch(func() { v.showContent(c) })
+			events <- event{content: &c, apply: func(v *viewer) { v.showContent(c) }}
 		case ipc.File:
 			title, baseURI, err := describe(msg.Path)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "mdreader:", err)
 				continue
 			}
-			v.wv.Dispatch(func() { v.showFile(title, baseURI) })
+			events <- event{apply: func(v *viewer) { v.showFile(title, baseURI) }}
 		case ipc.Scroll:
 			lines := [3]int{msg.Top, msg.Bottom, msg.Cursor}
-			v.wv.Dispatch(func() { v.showScroll(lines) })
+			events <- event{apply: func(v *viewer) { v.showScroll(lines) }}
 		case ipc.Quit:
-			v.wv.Dispatch(func() { v.quit(0) })
+			events <- event{apply: func(v *viewer) { v.quit(0) }}
 			return
 		}
+	}
+}
+
+// forward hands events to the main thread: first, if set, then the rest.
+func (v *viewer) forward(first *event, events <-chan event) {
+	if first != nil {
+		v.wv.Dispatch(func() { first.apply(v) })
+	}
+	for e := range events {
+		v.wv.Dispatch(func() { e.apply(v) })
 	}
 }
 

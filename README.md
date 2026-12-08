@@ -279,9 +279,9 @@ like messages.
 ### The viewer
 
 **Threads.** GTK and Cocoa must be driven from the process's main thread. `main.go` locks the main goroutine to it
-(`runtime.LockOSThread` in `init`) and runs the event loop there. Background goroutines - one reading stdin, one waiting
-for SIGTERM/SIGINT/SIGHUP - never touch the window; they hand closures to `WebView.Dispatch`, which webview runs on the
-main thread. All viewer state is therefore only accessed from one thread and needs no locks.
+(`runtime.LockOSThread` in `init`) and runs the event loop there. Background goroutines - one reading stdin (passing what it read
+to another over a channel), one waiting for SIGTERM/SIGINT/SIGHUP - never touch the window; they hand closures to
+`WebView.Dispatch`, which webview runs on the main thread. All viewer state is therefore only accessed from one thread and needs no locks.
 
 **Rendering.** Markdown is rendered on the stdin goroutine, so a large document doesn't block the window.
 `internal/render` uses goldmark v2 with its GFM, footnote and alert extensions. An AST transformer adds `data-line="N"`
@@ -293,7 +293,9 @@ colors of chroma's `github` and `github-dark` styles to the page, without their 
 page's look.
 
 **The page** is loaded once, with a `<base href>` pointing at the Markdown file's directory, so relative images and
-links resolve as on disk. Later updates replace only the body through `mdr.update(html, lines)` in `page.js`, keeping
+links resolve as on disk. With `--stdin`, it waits for the editor's first `CONTENT` (at most 100 ms after the window
+exists; it is read and rendered while the window is set up) and puts it into the page, so the page is laid out and
+drawn once instead of twice. Later updates replace only the body through `mdr.update(html, lines)` in `page.js`, keeping
 scroll position and avoiding a reload flash. Content or scroll positions that arrive before `page.js` has loaded are
 kept and replayed when it calls `window.mdrReady()`.
 

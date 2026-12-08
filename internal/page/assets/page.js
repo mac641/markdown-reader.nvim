@@ -6,7 +6,7 @@
   // positions, and the rows of text rendered in them, are cached until the
   // layout may have changed.
   let anchors = null;
-  let lines = 0; // the document's source lines
+  let lines = Number(content.dataset.lines) || 0; // the document's source lines
 
 
   function collectAnchors() {

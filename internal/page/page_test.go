@@ -47,11 +47,11 @@ func TestCodeCSS(t *testing.T) {
 }
 
 func TestHTML(t *testing.T) {
-	got := HTML("a<b.md", "file:///x/", "<p>hi</p>\n")
+	got := HTML("a<b.md", "file:///x/", "<p>hi</p>\n", 3)
 	for _, want := range []string{
 		`<base href="file:///x/">`,
 		"<title>a&lt;b.md</title>",
-		"<main id=\"content\" class=\"markdown-body\">\n<p>hi</p>\n</main>",
+		"<main id=\"content\" class=\"markdown-body\" data-lines=\"3\">\n<p>hi</p>\n</main>",
 		"window.mdr = {",
 		".markdown-body",
 		"pre .k { color: #cf222e }",
