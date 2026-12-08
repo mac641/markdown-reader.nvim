@@ -8,4 +8,4 @@ require (
 	github.com/yuin/goldmark/v2 v2.1.16
 )
 
-require github.com/dlclark/regexp2/v2 v2.13.2 // indirect
+require github.com/dlclark/regexp2/v2 v2.14.0 // indirect
