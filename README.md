@@ -312,6 +312,10 @@ before GTK 4.18) before GTK starts, which uses the GPU driving the display. If O
 choices. Set `GSK_RENDERER` yourself to override it, e.g. `GSK_RENDERER=vulkan`. It also sets `GDK_DISABLE=vulkan`
 (unless set): otherwise GTK sets Vulkan up just to list DMA-BUF formats for WebKit, about 20 ms of the first page load.
 
+**Window background.** Until the page is drawn, the window shows its own background. The viewer sets it to the page's, in the color
+scheme WebKit will use, so the switch can't be seen. On macOS, where WKWebView paints white until its first frame, the web
+view is also made transparent (`drawsBackground`), and the page's own background covers the window once drawn.
+
 **Exit.** The viewer leaves with `os.Exit` without destroying the window: the stdin goroutine may still be blocked in a
 read and could dispatch to a destroyed window otherwise.
 

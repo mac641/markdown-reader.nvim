@@ -124,6 +124,7 @@ func run(path string, debug, fromStdin, renderOnly bool) int {
 	v := &viewer{wv: wv}
 	wv.SetTitle(title)
 	wv.SetSize(900, 1000)
+	wv.SetBackground(page.LightBackground, page.DarkBackground)
 	wv.Bind("mdrReady", func(string) { v.onReady() })
 	wv.Bind("mdrOpen", v.onOpen)
 

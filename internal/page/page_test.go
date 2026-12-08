@@ -22,6 +22,16 @@ func TestFileURI(t *testing.T) {
 	}
 }
 
+func TestBackgrounds(t *testing.T) {
+	// style.css sets --bg for the light scheme, then for the dark one.
+	parts := strings.Split(styleCSS, "--bg: ")
+	for i, want := range []string{LightBackground, DarkBackground} {
+		if got, _, _ := strings.Cut(parts[i+1], ";"); got != want {
+			t.Errorf("--bg #%d in style.css is %q, want %q", i+1, got, want)
+		}
+	}
+}
+
 func TestCodeCSS(t *testing.T) {
 	for _, unwanted := range []string{"chroma", "pre .bg", "pre .err", "pre .line"} {
 		if strings.Contains(codeCSS, unwanted) {

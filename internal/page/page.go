@@ -18,6 +18,12 @@ var styleCSS string
 //go:embed assets/page.js
 var pageJS string
 
+// The page's background in the light and dark scheme, as in style.css.
+const (
+	LightBackground = "#ffffff"
+	DarkBackground  = "#0d1117"
+)
+
 // codeCSS colors the classes the render package puts on highlighted code,
 // in GitHub's light and dark styles. Each style gets its own media block,
 // since the two don't style the same classes: light's dark punctuation
