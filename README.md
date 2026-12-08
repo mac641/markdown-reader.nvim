@@ -309,7 +309,8 @@ that argument, and small C trampolines in `glue.c` call back into exported Go fu
 with a second GPU that is powered down, such as an NVIDIA card next to Intel graphics, that wakes the card and delays
 the window by about two seconds. So on Linux the viewer sets `GSK_RENDERER` to GTK's OpenGL renderer (`gl`, or `ngl`
 before GTK 4.18) before GTK starts, which uses the GPU driving the display. If OpenGL fails, GTK falls back to its usual
-choices. Set `GSK_RENDERER` yourself to override it, e.g. `GSK_RENDERER=vulkan`.
+choices. Set `GSK_RENDERER` yourself to override it, e.g. `GSK_RENDERER=vulkan`. It also sets `GDK_DISABLE=vulkan`
+(unless set): otherwise GTK sets Vulkan up just to list DMA-BUF formats for WebKit, about 20 ms of the first page load.
 
 **Exit.** The viewer leaves with `os.Exit` without destroying the window: the stdin goroutine may still be blocked in a
 read and could dispatch to a destroyed window otherwise.

@@ -17,11 +17,20 @@ func init() {
 	if _, set := os.LookupEnv("GSK_RENDERER"); set {
 		return
 	}
-	switch minor := C.gtk_get_minor_version(); {
+	minor := C.gtk_get_minor_version()
+	switch {
 	case minor >= 18:
 		_ = os.Setenv("GSK_RENDERER", "gl")
 	case minor >= 16:
 		// Until 4.18, "gl" was the old OpenGL renderer.
 		_ = os.Setenv("GSK_RENDERER", "ngl")
+	default:
+		return
+	}
+
+	// GTK would still set up Vulkan just to list DMA-BUF formats for
+	// WebKit, which EGL lists too: ~20 ms of the first page load.
+	if _, set := os.LookupEnv("GDK_DISABLE"); !set {
+		_ = os.Setenv("GDK_DISABLE", "vulkan")
 	}
 }
