@@ -16,9 +16,11 @@ endif
 
 # NixOS links no headers or pkg-config files into the system, even for
 # libraries in environment.systemPackages, so there the build runs inside
-# shell.nix, which provides them and Go.
+# shell.nix, which provides them and Go. MDREADER_NIX_SHELL marks the build
+# that runs there, so it doesn't recurse. IN_NIX_SHELL can't serve for that:
+# it is set in any nix-shell, which needn't provide these dependencies.
 ifneq ($(and $(MISSING_DEPS),$(wildcard /etc/NIXOS)),)
-  ifndef IN_NIX_SHELL
+  ifndef MDREADER_NIX_SHELL
     VIA_NIX_SHELL := 1
   endif
 endif
@@ -30,7 +32,7 @@ all: $(BIN)
 # read a checkout owned by another user, which would fail the build.
 ifdef VIA_NIX_SHELL
 $(BIN):
-	nix-shell --run '$(MAKE) $(BIN)'
+	nix-shell --run '$(MAKE) $(BIN) MDREADER_NIX_SHELL=1'
 else
 $(BIN): check-deps
 	$(GO) build -trimpath -buildvcs=false -ldflags '-s -w' -o $@ ./cmd/mdreader
@@ -44,7 +46,7 @@ ifdef MISSING_DEPS
 	@echo "  Ubuntu:   sudo apt install golang-go build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev" >&2
 	@echo "  Fedora:   sudo dnf install golang gcc-c++ make 'pkgconfig(gtk4)' 'pkgconfig(webkitgtk-6.0)'" >&2
 	@echo "  openSUSE: sudo zypper install go gcc-c++ make 'pkgconfig(gtk4)' 'pkgconfig(webkitgtk-6.0)'" >&2
-	@echo "  NixOS:    nix-shell --run make   (make does this itself outside of a nix-shell)" >&2
+	@echo "  NixOS:    nix-shell --run make   (make does this itself)" >&2
 	@exit 1
 endif
 
