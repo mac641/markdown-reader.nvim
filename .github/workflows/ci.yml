@@ -36,7 +36,7 @@ jobs:
           version: v2.15
 
   format:
-    name: Format and shell scripts
+    name: Check formatting (gofmt, deno fmt) and shell scripts (shellcheck)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
