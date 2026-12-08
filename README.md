@@ -279,9 +279,10 @@ like messages.
 ### The viewer
 
 **Threads.** GTK and Cocoa must be driven from the process's main thread. `main.go` locks the main goroutine to it
-(`runtime.LockOSThread` in `init`) and runs the event loop there. Background goroutines - one reading stdin (passing what it read
-to another over a channel), one waiting for SIGTERM/SIGINT/SIGHUP - never touch the window; they hand closures to
-`WebView.Dispatch`, which webview runs on the main thread. All viewer state is therefore only accessed from one thread and needs no locks.
+(`runtime.LockOSThread` in `init`) and runs the event loop there. Background goroutines - one reading stdin (passing
+what it read to another over a channel), one waiting for SIGTERM/SIGINT/SIGHUP - never touch the window; they hand
+closures to `WebView.Dispatch`, which webview runs on the main thread. All viewer state is therefore only accessed from
+one thread and needs no locks.
 
 **Rendering.** Markdown is rendered on the stdin goroutine, so a large document doesn't block the window.
 `internal/render` uses goldmark v2 with its GFM, footnote and alert extensions. An AST transformer adds `data-line="N"`
@@ -294,8 +295,8 @@ page's look.
 
 **The page** is loaded once, with a `<base href>` pointing at the Markdown file's directory, so relative images and
 links resolve as on disk. With `--stdin`, it waits for the editor's first `CONTENT` (at most 100 ms after the window
-exists; it is read and rendered while the window is set up) and puts it into the page, so the page is laid out and
-drawn once instead of twice. Later updates replace only the body through `mdr.update(html, lines)` in `page.js`, keeping
+exists; it is read and rendered while the window is set up) and puts it into the page, so the page is laid out and drawn
+once instead of twice. Later updates replace only the body through `mdr.update(html, lines)` in `page.js`, keeping
 scroll position and avoiding a reload flash. Content or scroll positions that arrive before `page.js` has loaded are
 kept and replayed when it calls `window.mdrReady()`.
 
@@ -314,9 +315,10 @@ before GTK 4.18) before GTK starts, which uses the GPU driving the display. If O
 choices. Set `GSK_RENDERER` yourself to override it, e.g. `GSK_RENDERER=vulkan`. It also sets `GDK_DISABLE=vulkan`
 (unless set): otherwise GTK sets Vulkan up just to list DMA-BUF formats for WebKit, about 20 ms of the first page load.
 
-**Window background.** Until the page is drawn, the window shows its own background. The viewer sets it to the page's, in the color
-scheme WebKit will use, so the switch can't be seen. On macOS, where WKWebView paints white until its first frame, the web
-view is also made transparent (`drawsBackground`), and the page's own background covers the window once drawn.
+**Window background.** Until the page is drawn, the window shows its own background. The viewer sets it to the page's,
+in the color scheme WebKit will use, so the switch can't be seen. On macOS, where the web view shows the system's window
+color until its first frame (`#1e1e1e` in dark mode), it is also made transparent (`drawsBackground`), and the page's
+own background covers the window once drawn.
 
 **Exit.** The viewer leaves with `os.Exit` without destroying the window: the stdin goroutine may still be blocked in a
 read and could dispatch to a destroyed window otherwise.

@@ -25,7 +25,8 @@ static int prefers_dark(void *view) {
 }
 
 // Shows the color behind the web view until it draws, and lets it show:
-// a WKWebView paints white until its first frame otherwise.
+// a WKWebView shows the system's window color (#1e1e1e in dark mode)
+// until its first frame otherwise.
 static void set_background(void *window, void *view, double r, double g, double b) {
 	id pool = ((id (*)(id, SEL))objc_msgSend)(
 		(id)objc_getClass("NSAutoreleasePool"), sel_registerName("new"));
