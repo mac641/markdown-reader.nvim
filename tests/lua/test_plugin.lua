@@ -304,7 +304,13 @@ end)
 test(":checkhealth runs the viewer", function()
   local function health()
     vim.cmd("silent checkhealth markdown-reader")
-    local out = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")
+    -- Since Neovim 0.13, :checkhealth fills its buffer asynchronously and sets
+    -- the filetype only once all checks are done.
+    local buf = vim.api.nvim_get_current_buf()
+    vim.wait(10000, function()
+      return vim.bo[buf].filetype == "checkhealth"
+    end)
+    local out = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
     vim.cmd("bwipeout!")
     return out
   end
